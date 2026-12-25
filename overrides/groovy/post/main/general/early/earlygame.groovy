@@ -441,14 +441,16 @@ mods.gregtech.gas_collector.changeByOutput(null, [fluid('air') * 10000])
             recipe.dimension(0) // Overworld
                 .dimension(119) // Void World
                 .dimension(111) // Lost Cities
-        }.replaceAndRegister()
+        }.atSameIdx()
+        .replaceAndRegister()
 
-        // LEGACY: Circuit 4 for Void World / Lost Cities
+        // LEGACY: Circuit 4 for Void World / Lost Cities (Hidden)
         builder.copyOriginal()
             .changeCircuitMeta { 4 }
             .builder { GasCollectorRecipeBuilder recipe ->
                 // Don't copy properties or add overworld dim to keep legacy behaviour
                 recipe.dimension(119) // Void World
                     .dimension(111) // Lost Cities
+                    .hidden()
             }.buildAndRegister()
     }
