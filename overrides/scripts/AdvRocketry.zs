@@ -544,14 +544,6 @@ makeShaped("ar_fueling_station",
 		M: <ore:pipeNormalFluidStainlessSteel>,    // Medium Stainless Steel Pipe
 	});
 
-// Dilithium Dust
-macerator.recipeBuilder()
-	.inputs([<libvulpes:ore0>])
-	.outputs([<ore:dustDilithium>.firstItem * 2])
-	.duration(200)
-	.EUt(420)
-	.buildAndRegister();
-
 // Dilithium Crystal
 autoclave.recipeBuilder()
 	.inputs([<ore:dustDilithium> * 4])
@@ -925,9 +917,6 @@ mods.jei.JEI.removeAndHide(<advancedrocketry:landingfloat>); // Landing Float
 mods.jei.JEI.removeAndHide(<advancedrocketry:airlock_door>); // Airlock Door (Technical Block)
 mods.jei.JEI.removeAndHide(<advancedrocketry:lightsource>);  // Light source (Technical Block)
 mods.jei.JEI.removeAndHide(<advancedrocketry:astrobed>);     // Astrobed     (Technical Block)
-
-//AR Rocket fuel, unusable
-mods.jei.JEI.removeAndHide(<forge:bucketfilled>.withTag({FluidName: "rocketfuel", Amount: 1000}));
 
 // Various unused satellite sensors
 mods.jei.JEI.removeAndHide(<advancedrocketry:satelliteprimaryfunction:2>);

@@ -1,4 +1,4 @@
-<p align="center"><img src="https://github.com/Nomi-CEu/Nomi-CEu/assets/103940576/672808a8-0ad0-4d07-809e-08336a928909" alt="Logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Nomi-CEu/Branding/refs/heads/main/Nomi%20CEu/Logo/256x/logo-normal.png" alt="Logo"></p>
 <h1 align="center">Nomifactory CEu</h1>
 <p align="center"><b><i>Fork of <a href="https://github.com/Nomifactory/Nomifactory"> Nomifactory</a>, using <a href="https://github.com/GregTechCEu/GregTech"> GregTech CEu</a> and its related mods.</i></b></p>
 <h1 align="center">
@@ -19,7 +19,7 @@
 - New processing chains for Naquadah, Advanced SMDs, Crystal Chips, and more
 - Fixed lots of unpleasant CE-ness - fixed infinite Amp bug, different ore stone types don't clog up your inventory, etc.
 - Super-performant emissive effects on machines, coil blocks, the Fusion Reactor, and more
-- Assembly Line Research, Cleanrooom, and other ported and improved features from GT5
+- Assembly Line Research, Cleanroom, and other ported and improved features from GT5
 - Updated questbook to guide you through all the new stuff, including a completely new chapter, the Processing Lines Tab, to give you more info, useful tips and a visual representation of different processing lines, both new and old
 - Many QoL features - Wiremill can produce any wire, Creative Tank no longer uses fluids, new creative chests and tanks from CEu, etc.
 - And more...
@@ -46,6 +46,7 @@ Nomi-CEu comes with addon scripts for the following mods. You can drop them into
 - [Flux Networks](https://www.curseforge.com/minecraft/mc-mods/flux-networks)
 - [Lazy AE2](https://www.curseforge.com/minecraft/mc-mods/lazy-ae2)
 - [Project Red - Illumination](https://www.curseforge.com/minecraft/mc-mods/project-red-illumination)
+- [ZBGT](https://www.curseforge.com/minecraft/mc-mods/zbgt)
 
 \* Note: If you are adding these mods via the CurseForge app, remove the extra copy of AE2 **(*non*-extended life)**, of which it might automatically download.
 

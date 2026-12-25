@@ -5,7 +5,7 @@ import {
 } from "#types/curseForge.ts";
 import { ModpackManifestFile } from "#types/modpackManifest.ts";
 import buildConfig from "#buildConfig";
-import upath from "upath";
+import { join, basename, resolve } from "upath";
 import fs from "fs";
 import { FileDef } from "#types/fileDef.ts";
 import {
@@ -14,6 +14,12 @@ import {
 	RetrievedFileDefReason,
 } from "./util.ts";
 import logInfo, { logError, logWarn } from "./log.ts";
+
+type CFResponse =
+	| {
+			data: unknown;
+	  }
+	| undefined;
 
 function getCurseForgeToken() {
 	const vari = "CFCORE_API_TOKEN";
@@ -34,16 +40,18 @@ export async function fetchProject(
 		return curseForgeProjectCache[toFetch];
 	}
 
-	const project: CurseForgeProject | undefined = (
-		await getAxios()({
-			url: `${buildConfig.cfCoreApiEndpoint}/v1/mods/${toFetch}`,
-			method: "get",
-			responseType: "json",
-			headers: {
-				"X-Api-Key": getCurseForgeToken(),
-			},
-		})
-	).data?.data;
+	const project = (
+		(
+			await getAxios()({
+				url: `${buildConfig.cfCoreApiEndpoint}/v1/mods/${toFetch}`,
+				method: "get",
+				responseType: "json",
+				headers: {
+					"X-Api-Key": getCurseForgeToken(),
+				},
+			})
+		).data as CFResponse
+	)?.data as CurseForgeProject | undefined;
 
 	if (!project) {
 		throw new Error(`Failed to fetch project ${toFetch}`);
@@ -65,23 +73,37 @@ export async function fetchFileInfo(
 		return fetchedFileInfoCache[slug];
 	}
 
-	const fileInfo: CurseForgeFileInfo = (
-		await getAxios()({
-			url: `${buildConfig.cfCoreApiEndpoint}/v1/mods/${projectID}/files/${fileID}`,
-			method: "get",
-			responseType: "json",
-			headers: {
-				"X-Api-Key": getCurseForgeToken(),
+	let fileInfo: CurseForgeFileInfo | undefined;
+	try {
+		fileInfo = (
+			(
+				await getAxios()({
+					url: `${buildConfig.cfCoreApiEndpoint}/v1/mods/${projectID}/files/${fileID}`,
+					method: "get",
+					responseType: "json",
+					headers: {
+						"X-Api-Key": getCurseForgeToken(),
+					},
+				})
+			).data as CFResponse
+		)?.data as CurseForgeFileInfo | undefined;
+	} catch (e) {
+		// Usually a 404, aka bad json
+		throw new Error(
+			`Failed to get info of file from project ${projectID} with fileID ${fileID}!`,
+			{
+				cause: e,
 			},
-		})
-	).data?.data;
+		);
+	}
 
 	if (!fileInfo) {
-		throw new Error(`Failed to download file ${projectID}/file/${fileID}`);
+		throw new Error(
+			`Failed to get info of file from project ${projectID} with fileID ${fileID}!`,
+		);
 	}
 
 	fetchedFileInfoCache[slug] = fileInfo;
-
 	return fileInfo;
 }
 
@@ -117,18 +139,20 @@ export async function fetchFilesBulk(
 
 	if (unfetched.length > 0) {
 		// Augment the array of known files with new info.
-		const fetched: CurseForgeFileInfo[] = (
-			await getAxios()({
-				url: `${buildConfig.cfCoreApiEndpoint}/v1/mods/files`,
-				method: "post",
-				data: {
-					fileIds: unfetched.map((file) => file.fileID),
-				},
-				headers: {
-					"X-Api-Key": getCurseForgeToken(),
-				},
-			})
-		).data?.data;
+		const fetched = (
+			(
+				await getAxios()({
+					url: `${buildConfig.cfCoreApiEndpoint}/v1/mods/files`,
+					method: "post",
+					data: {
+						fileIds: unfetched.map((file) => file.fileID),
+					},
+					headers: {
+						"X-Api-Key": getCurseForgeToken(),
+					},
+				})
+			).data as CFResponse
+		)?.data as CurseForgeFileInfo[];
 
 		if (!fetched) {
 			throw new Error(
@@ -231,18 +255,20 @@ export async function fetchProjectsBulk(
 
 	if (unfetched.length > 0) {
 		// Augment the array of known projects with new info.
-		const fetched: CurseForgeProject[] = (
-			await getAxios()({
-				url: `${buildConfig.cfCoreApiEndpoint}/v1/mods`,
-				method: "post",
-				data: {
-					modIds: unfetched,
-				},
-				headers: {
-					"X-Api-Key": getCurseForgeToken(),
-				},
-			})
-		).data?.data;
+		const fetched = (
+			(
+				await getAxios()({
+					url: `${buildConfig.cfCoreApiEndpoint}/v1/mods`,
+					method: "post",
+					data: {
+						modIds: unfetched,
+					},
+					headers: {
+						"X-Api-Key": getCurseForgeToken(),
+					},
+				})
+			).data as CFResponse
+		)?.data as CurseForgeProject[];
 
 		if (!fetched) {
 			throw new Error(`Failed to bulk-fetch projects ${unfetched.join(", ")}`);
@@ -327,17 +353,17 @@ export async function fetchMods(
 
 				if (modFile.reason == RetrievedFileDefReason.Downloaded) {
 					logInfo(
-						`Downloaded ${upath.basename(fileDef.url)}... (${fetched} / ${toFetch.length})`,
+						`Downloaded ${basename(fileDef.url)}... (${fetched} / ${toFetch.length})`,
 					);
 				} else if (modFile.reason == RetrievedFileDefReason.CacheHit) {
 					logInfo(
-						`Fetched ${upath.basename(fileDef.url)} from cache... (${fetched} / ${toFetch.length})`,
+						`Fetched ${basename(fileDef.url)} from cache... (${fetched} / ${toFetch.length})`,
 					);
 				}
 
-				const dest = upath.join(destination, fileInfo.fileName);
+				const dest = join(destination, fileInfo.fileName);
 
-				await fs.promises.symlink(upath.resolve(modFile.cachePath), dest);
+				await fs.promises.symlink(resolve(modFile.cachePath), dest);
 			}),
 		);
 	} else {

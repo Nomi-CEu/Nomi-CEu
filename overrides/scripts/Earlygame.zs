@@ -174,7 +174,7 @@ recipes.addShaped(<enderio:item_yeta_wrench>, [
 
 
 
-//Chemistry Why the hell is all sorts of things put here half of these arent even early game in any capacity aaaaaaaa
+//Chemistry Why the hell is all sorts of things put here half of these aren't even early game in any capacity aaaaaaaa
 chemical_reactor.recipeBuilder().inputs([<extendedcrafting:material:7>]).fluidInputs([<liquid:lava> * 1000]).outputs(<minecraft:end_stone>).EUt(15).duration(20).buildAndRegister();
 chemical_reactor.recipeBuilder().inputs([<minecraft:quartz>]).fluidInputs([<liquid:lava> * 1000]).outputs(<armorplus:lava_crystal:1>).EUt(15).duration(100).buildAndRegister();
 chemical_reactor.recipeBuilder().inputs([<minecraft:obsidian>]).fluidInputs([<liquid:lava> * 1000]).outputs(<armorplus:lava_infused_obsidian>).EUt(15).duration(200).buildAndRegister();
@@ -212,18 +212,6 @@ chemical_reactor.recipeBuilder().inputs([<minecraft:ender_pearl>,<minecraft:blaz
 recipes.remove(<extrautils2:endershard>);
 recipes.addShapeless(<extrautils2:endershard> * 8, [<minecraft:ender_pearl>]);
 
-//Dimethylhydrazine: Changes the EU/t
-chemical_reactor.findRecipe(480, [null], [<liquid:dimethylamine> * 1000, <liquid:monochloramine> * 1000]).remove();
-// 1,1-Dimethylhydrazine * 1000
-<recipemap:large_chemical_reactor>.findRecipe(480, null, [<liquid:dimethylamine> * 1000, <liquid:monochloramine> * 1000]).remove();
-chemical_reactor.recipeBuilder()
-	.fluidInputs(<liquid:monochloramine> * 1000, <liquid:dimethylamine> * 1000)
-	.fluidOutputs(<liquid:dimethylhydrazine> * 1000,<liquid:hydrochloric_acid> * 1000)
-	.EUt(120).duration(960).buildAndRegister();
-
-//Remove other recipe for Dimethylhydrazine
-chemical_reactor.findRecipe(480, [null], [<liquid:methanol> * 2000, <liquid:ammonia> * 2000, <liquid:hypochlorous_acid> * 1000]).remove();
-
 //Lava Factory Casing
 recipes.remove(<actuallyadditions:block_misc:7>);
 recipes.addShaped(<actuallyadditions:block_misc:7> * 2, [[<metaitem:plateAluminium>, <metaitem:plateSteel>, <metaitem:plateAluminium>],[<metaitem:plateSteel>, null, <metaitem:plateSteel>], [<metaitem:plateAluminium>, <metaitem:plateSteel>, <metaitem:plateAluminium>]]);
@@ -243,11 +231,6 @@ assembler.recipeBuilder().inputs(<minecraft:bone> * 4).circuit(14).outputs(<mine
 
 
 forge_hammer.recipeBuilder().inputs([<minecraft:sand>]).outputs([<nomilabs:block_dust>]).duration(16).EUt(10).buildAndRegister();
-
-// Endstone Dust * 1
-<recipemap:macerator>.findRecipe(2, [<minecraft:end_stone:0>], null).remove();
-
-macerator.recipeBuilder().inputs([<ore:endstone>.firstItem]).outputs([<ore:dustEndstone>.firstItem]).duration(16).EUt(10).buildAndRegister();
 
 // Battery Alloy
 recipes.addShapeless(<metaitem:dustBatteryAlloy> * 4, [<ore:dustLead>,<ore:dustLead>,<ore:dustLead>,<ore:dustLead>,<ore:dustAntimony>]);

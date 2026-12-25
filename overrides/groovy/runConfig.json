@@ -3,16 +3,12 @@
   "packId": "nomiceu",
   "version": "1.0.0",
   "debug": false,
-  "classes": {
-    "postInit": [
-      "classes/postInit"
-    ]
-  },
   "loaders": {
     "postInit": [
-      "postInit/Initial",
-      "postInit/Post-Initial",
-      "postInit/"
+      "post/classes",
+      "post/bootstrap",
+      "post/main",
+      "post/addon"
     ]
   }
 }

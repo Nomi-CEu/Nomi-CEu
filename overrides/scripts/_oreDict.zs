@@ -196,7 +196,7 @@ var blocksDisabled as IItemStack[][IOreDictEntry] = {
 
 	#blockPlutonium
 	<ore:blockPlutonium> : [
-		<metaitem:blockPlutonium>
+//		<metaitem:blockPlutonium>
 	],
 
 	#blockPulsatingIron
@@ -528,7 +528,6 @@ for oreDictEntry, items in dustsDisabled {
 	oreDictEntry.removeItems(items);
 }
 
-<ore:dustArdite>.add(<enderio:item_material:30>);
 <ore:dustMoon>.add(<nomilabs:moondust>);
 
 //////////////////////////////
@@ -712,6 +711,11 @@ var ingotsDisabled as IItemStack[][IOreDictEntry] = {
 	#ingotRedstoneAlloy
 	<ore:ingotRedstoneAlloy> : [
 		<enderio:item_alloy_ingot:3>,
+		<projectred-core:resource_item:103>
+	],
+
+	#ingotRedAlloy
+	<ore:ingotRedAlloy> : [
 		<projectred-core:resource_item:103>
 	],
 
@@ -1282,7 +1286,6 @@ var gearsDisabled as IItemStack[][IOreDictEntry] = {
 
 	#gearWood
 	<ore:gearWood> : [
-		<appliedenergistics2:material:40>,
 		<thermalfoundation:material:22>
 	]
 };
@@ -1378,42 +1381,6 @@ for oreDictEntry, items in miscDisabled {
 // Coal Coke (not fuelCoke)
 <ore:blockCoalCoke>.add(<metaitem:blockCoke>);
 
-//Ores
-mods.jei.JEI.removeAndHide(<minecraft:iron_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:coal_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:redstone_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:diamond_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:lapis_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:gold_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:emerald_ore>);
-mods.jei.JEI.removeAndHide(<minecraft:quartz_ore>);
-
-// Infinity conversion
-recipes.addShapeless(<avaritia:resource:6>, [<metaitem:nomilabs:ingotInfinity>]);
-recipes.addShapeless(<moreplates:infinity_plate>, [<metaitem:nomilabs:plateInfinity>]);
-
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:ingotInfinity>);
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:plateInfinity>);
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:blockInfinity>);
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:nuggetInfinity>);
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:dustInfinity>);
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:dustSmallInfinity>);
-mods.jei.JEI.removeAndHide(<metaitem:nomilabs:dustTinyInfinity>);
-// Infinity Plate * 1
-<recipemap:bender>.findRecipe(24, [<metaitem:nomilabs:ingotInfinity>, <metaitem:circuit.integrated>.withTag({Configuration: 1})], null).remove();
-
-bender.recipeBuilder()
-	.inputs(<avaritia:resource:6>)
-	.circuit(1)
-	.outputs(<moreplates:infinity_plate>)
-	.duration(5000).EUt(24).buildAndRegister();
-
-arc_furnace.recipeBuilder()
-	.inputs(<moreplates:infinity_plate>)
-	.fluidInputs(<liquid:oxygen> * 5000)
-	.outputs(<avaritia:resource:6>)
-	.duration(5000).EUt(30).buildAndRegister();
-
 //Add moreplates neutronium plate to gtce neutronium ore dict
 //<ore:plateNeutronium>.add(<moreplates:neutronium_plate:0>);
 
@@ -1491,7 +1458,6 @@ mods.jei.JEI.hideCategory("xu2_machine_extrautils2:furnace");
 mods.jei.JEI.hideCategory("xu2_machine_extrautils2:crusher");
 mods.jei.JEI.hideCategory("xu2_machine_extrautils2:generator_survival");
 mods.jei.JEI.hideCategory("xu2_machine_extrautils2:generator");
-mods.jei.JEI.hide(<appliedenergistics2:facade>);
 mods.jei.JEI.removeAndHide(<appliedenergistics2:material:5>);
 
 
@@ -1504,8 +1470,6 @@ mods.jei.JEI.removeAndHide(<actuallyadditions:block_smiley_cloud>);
 mods.jei.JEI.removeAndHide(<actuallyadditions:block_grinder_double>);
 mods.jei.JEI.removeAndHide(<actuallyadditions:block_grinder>);
 mods.jei.JEI.removeAndHide(<actuallyadditions:block_furnace_double>);
-mods.jei.JEI.removeAndHide(<actuallyadditions:block_inputter>);
-mods.jei.JEI.removeAndHide(<actuallyadditions:block_inputter_advanced>);
 mods.jei.JEI.removeAndHide(<actuallyadditions:block_fishing_net>);
 mods.jei.JEI.removeAndHide(<actuallyadditions:block_oil_generator>);
 mods.jei.JEI.removeAndHide(<actuallyadditions:block_fermenting_barrel>);
@@ -1541,7 +1505,6 @@ mods.jei.JEI.removeAndHide(<advancedrocketry:loader>);
 mods.jei.JEI.removeAndHide(<advancedrocketry:precisionassemblingmachine>);
 mods.jei.JEI.removeAndHide(<advancedrocketry:platepress>);
 mods.jei.JEI.removeAndHide(<advancedrocketry:blastbrick>);
-mods.jei.JEI.removeAndHide(<advancedrocketry:iquartzcrucible>);
 mods.jei.JEI.removeAndHide(<advancedrocketry:crystallizer>);
 mods.jei.JEI.removeAndHide(<advancedrocketry:cuttingmachine>);
 mods.jei.JEI.removeAndHide(<advancedrocketry:observatory>);
@@ -1950,12 +1913,6 @@ mods.jei.JEI.removeAndHide(<extrautils2:book>);
 mods.jei.JEI.removeAndHide(<extrautils2:minichest>);
 mods.jei.JEI.removeAndHide(<extrautils2:analogcrafter>);
 
-// Wireless Terminals Removals
-mods.jei.JEI.removeAndHide(<ae2wtlib:infinity_booster_card>);
-mods.jei.JEI.removeAndHide(<wct:wct>);
-mods.jei.JEI.removeAndHide(<wct:wct_creative>);
-mods.jei.JEI.removeAndHide(<wct:magnet_card>);
-
 //Gregtech Removals
 mods.jei.JEI.removeAndHide(<metaitem:world_accelerator.lv>);
 mods.jei.JEI.removeAndHide(<metaitem:world_accelerator.mv>);
@@ -2179,9 +2136,6 @@ mods.jei.JEI.removeAndHide(<moreplates:hammer>);
 
 
 //The One Probe Removals
-mods.jei.JEI.removeAndHide(<theoneprobe:iron_helmet_probe>);
-mods.jei.JEI.removeAndHide(<theoneprobe:gold_helmet_probe>);
-mods.jei.JEI.removeAndHide(<theoneprobe:diamond_helmet_probe>);
 //mods.jei.JEI.removeAndHide(<theoneprobe:probenote>);
 mods.jei.JEI.removeAndHide(<theoneprobe:creativeprobe>);
 
@@ -2869,16 +2823,16 @@ function metalRecipeFix(
     oredictBlock  as IOreDictEntry,
     oredictIngot  as IOreDictEntry,
     oredictNugget as IOreDictEntry,
-    preferedBlock as IItemStack,
-    preferedIngot as IItemStack,
-    preferedNugget as IItemStack
+    preferredBlock as IItemStack,
+    preferredIngot as IItemStack,
+    preferredNugget as IItemStack
     ){
 		//Fix block to ingot recipes
         for metalBlock in oredictBlock.items {
             recipes.removeShaped(metalBlock);
             recipes.removeShapeless(metalBlock);
 
-            recipes.addShapeless(preferedIngot * 9, [
+            recipes.addShapeless(preferredIngot * 9, [
                 metalBlock
                 ]);
         }
@@ -2890,8 +2844,8 @@ function metalRecipeFix(
             recipes.removeShaped(metalIngot);
             recipes.removeShapeless(metalIngot);
 
-            recipes.addShapeless(preferedNugget * 9, [metalIngot]);
-            recipes.addShapeless(preferedBlock, [
+            recipes.addShapeless(preferredNugget * 9, [metalIngot]);
+            recipes.addShapeless(preferredBlock, [
                 metalIngot, metalIngot, metalIngot,
                 metalIngot, metalIngot, metalIngot,
                 metalIngot, metalIngot, metalIngot]);
@@ -2902,18 +2856,18 @@ function metalRecipeFix(
             recipes.removeShaped(metalNugget * 9);
             recipes.removeShapeless(metalNugget * 9);
 
-            recipes.addShapeless(preferedIngot, [
+            recipes.addShapeless(preferredIngot, [
                 metalNugget, metalNugget, metalNugget,
                 metalNugget, metalNugget, metalNugget,
                 metalNugget, metalNugget, metalNugget]);
         }
 
         //Backup oredict ingot to block and nugget to ingot recipes for if a player tries to combine various mod ingots
-        recipes.addShapeless(preferedBlock, [
+        recipes.addShapeless(preferredBlock, [
                 oredictIngot, oredictIngot, oredictIngot,
                 oredictIngot, oredictIngot, oredictIngot,
                 oredictIngot, oredictIngot, oredictIngot]);
-        recipes.addShapeless(preferedIngot, [
+        recipes.addShapeless(preferredIngot, [
                 oredictNugget, oredictNugget, oredictNugget,
                 oredictNugget, oredictNugget, oredictNugget,
                 oredictNugget, oredictNugget, oredictNugget]);

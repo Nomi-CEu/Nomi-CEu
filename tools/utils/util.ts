@@ -2,11 +2,10 @@ import { sha1 } from "hash-wasm";
 import { FileDef } from "#types/fileDef.ts";
 import fs from "fs";
 import buildConfig from "#buildConfig";
-import upath from "upath";
+import { join, basename } from "upath";
 import { compareBufferToHashDef } from "./hashes.ts";
 import { execSync } from "child_process";
 import {
-	ExternalDependency,
 	ModpackManifest,
 	ModpackManifestFile,
 } from "#types/modpackManifest.ts";
@@ -23,24 +22,14 @@ import { modpackManifest, repoName, repoOwner, rootDirectory } from "#globals";
 import { Octokit } from "@octokit/rest";
 import logInfo, { logError, logWarn } from "./log.ts";
 import lodash from "lodash";
-import axios, {
-	AxiosError,
-	AxiosInstance,
-	AxiosRequestConfig,
-	AxiosResponse,
-	AxiosStatic,
-} from "axios";
-import axiosRetry, {
-	DEFAULT_OPTIONS,
-	IAxiosRetryConfig,
-	IAxiosRetryConfigExtended,
-	namespace,
-} from "axios-retry";
-import stream from "node:stream";
+import axios, { AxiosError, AxiosStatic } from "axios";
+import { getConfig, attach, RetryConfig } from "retry-axios";
 import { NomiConfig } from "#types/axios.ts";
 import { BuildData } from "#types/transformFiles.js";
 import { retry } from "@octokit/plugin-retry";
 import { throttling } from "@octokit/plugin-throttling";
+import { CurseForgeFileInfo, CurseForgeModInfo } from "#types/curseForge.ts";
+import * as stream from "node:stream";
 
 const LIBRARY_REG = /^(.+?):(.+?):(.+?)$/;
 
@@ -89,31 +78,39 @@ export const octokit = new RetryOctokit({
 	},
 });
 
-const retryCfg: IAxiosRetryConfig = {
-	retries: 10,
-	retryDelay: (count) => count * 100,
-	onRetry: (count, error, cfg) =>
+const retryCfg: RetryConfig = {
+	retry: 5,
+	retryDelay: 100,
+	onError: (error) => {
+		const cfg = getConfig(error);
 		logWarn(
-			`Retrying HTTP Request of URL ${cfg.url} in 100ms. (${error.message}) (${count} Times)`,
-		),
-	onMaxRetryTimesExceeded: (error) => {
-		throw error;
+			`Retrying HTTP Request of URL ${error.config?.url ?? "UNKNOWN"} after backoff. (${error.message}) (${cfg?.currentRetryAttempt ?? 0} / ${cfg?.retry ?? 0})`,
+		);
 	},
 };
 
-axiosRetry(axios, retryCfg);
+class FileDownloadError extends AxiosError {}
+
+attach(axios);
+axios.defaults.raxConfig = retryCfg;
 
 const fileDownloader = axios.create();
-axiosRetry(fileDownloader, retryCfg);
 fileDownloader.interceptors.response.use(async (response) => {
 	if (response.status < 200 || response.status > 299) return response; // Error, Probably Handled by Axios Retry
-	if (!response.data || !(response.data instanceof stream.Stream))
-		return retryOrThrow(response, "No Response Error");
+	if (!response.data || !(response.data instanceof stream.Stream)) {
+		// Throw file download error to retry (if we should)
+		const error = new FileDownloadError(
+			"No Response Error",
+			undefined,
+			response.config,
+		);
+		return Promise.reject(error);
+	}
 
 	const buf: Uint8Array[] = [];
-	const dataStream = response.data as stream.Stream;
+	const dataStream = response.data;
 	const buffer = await new Promise<Buffer>((resolve) => {
-		dataStream.on("data", (chunk) => buf.push(chunk));
+		dataStream.on("data", (chunk) => buf.push(chunk as Uint8Array));
 		dataStream.on("end", () => {
 			resolve(Buffer.concat(buf));
 		});
@@ -132,16 +129,23 @@ fileDownloader.interceptors.response.use(async (response) => {
 			success = false;
 			break;
 		}
-		if (!success)
-			return retryOrThrow(
-				response,
-				`Failed to Download File from ${url}, File Checksum Checking Failed!`,
+		if (!success) {
+			// Throw file download error to retry (if we should)
+			const error = new FileDownloadError(
+				"File Checksum Error",
+				undefined,
+				response.config,
 			);
+			return Promise.reject(error);
+		}
 	}
 
 	response.data = buffer;
 	return response;
 }, null);
+
+attach(fileDownloader);
+fileDownloader.defaults.raxConfig = retryCfg;
 
 export function getAxios(): AxiosStatic {
 	return axios;
@@ -217,7 +221,7 @@ export async function downloadOrRetrieveFileDef(
 ): Promise<RetrievedFileDef> {
 	const fileNameSha = await sha1(fileDef.url);
 
-	const cachedFilePath = upath.join(
+	const cachedFilePath = join(
 		buildConfig.downloaderCacheDirectory,
 		fileNameSha,
 	);
@@ -266,7 +270,7 @@ export async function downloadOrRetrieveFileDef(
 		// noinspection PointlessBooleanExpressionJS,JSObjectNullOrUndefined
 		if (handle && (await handle.stat()).isFile()) {
 			logInfo(
-				`Couldn't download ${upath.basename(fileDef.url)}, cleaning up ${fileNameSha}...`,
+				`Couldn't download ${basename(fileDef.url)}, cleaning up ${fileNameSha}...`,
 			);
 
 			await handle.close();
@@ -291,70 +295,6 @@ export async function downloadFileDef(fileDef: FileDef): Promise<Buffer> {
 	});
 
 	return response.data as Buffer;
-}
-
-function fixConfig(
-	axiosInstance: AxiosInstance | AxiosStatic,
-	config: AxiosRequestConfig,
-) {
-	// @ts-expect-error agent non-existent in type declaration`
-	if (axiosInstance.defaults.agent === config.agent) {
-		// @ts-expect-error agent non-existent in type declaration
-		delete config.agent;
-	}
-	if (axiosInstance.defaults.httpAgent === config.httpAgent) {
-		delete config.httpAgent;
-	}
-	if (axiosInstance.defaults.httpsAgent === config.httpsAgent) {
-		delete config.httpsAgent;
-	}
-}
-
-/**
- * Use Axios Retry API to retry if Hash Failed or No Response.
- */
-function retryOrThrow(
-	response: AxiosResponse<unknown, unknown>,
-	error: string,
-) {
-	const currentState = {
-		...DEFAULT_OPTIONS,
-		...retryCfg,
-		...response.config[namespace],
-	};
-	const config = { ...response.config };
-
-	currentState.retryCount = currentState.retryCount || 0;
-	currentState.lastRequestTime = currentState.lastRequestTime || Date.now();
-	config[namespace] = currentState;
-
-	const axiosError = new AxiosError<unknown, unknown>();
-
-	const retryState = currentState as Required<IAxiosRetryConfigExtended>;
-	if (retryState.retryCount < retryState.retries) {
-		retryState.retryCount++;
-		const delay = retryState.retryDelay(retryState.retryCount, axiosError);
-		fixConfig(fileDownloader, config);
-		if (
-			!retryState.shouldResetTimeout &&
-			config.timeout &&
-			currentState.lastRequestTime
-		) {
-			const lastRequestDuration = Date.now() - currentState.lastRequestTime;
-			const timeout = config.timeout - lastRequestDuration - delay;
-			if (timeout <= 0) throw new Error(error);
-			config.timeout = timeout;
-		}
-		config.transformRequest = [(data) => data];
-		axiosError.message = error;
-		retryState.onRetry(retryState.retryCount, axiosError, config);
-
-		return new Promise<AxiosResponse<unknown, unknown>>((resolve) => {
-			setTimeout(() => resolve(fileDownloader(config)), delay);
-		});
-	}
-
-	throw new Error(error);
 }
 
 /**
@@ -445,18 +385,16 @@ export async function getFileAtRevision(
 	return output;
 }
 
+export function getFileUrl(mod?: CurseForgeModInfo, file?: CurseForgeFileInfo) {
+	if (!mod || !file) return "";
+
+	return `${mod.links.websiteUrl}/files/${file.id}`;
+}
+
 export interface ManifestFileListComparisonResult {
 	removed: ModChangeInfo[];
 	modified: ModChangeInfo[];
 	added: ModChangeInfo[];
-}
-
-async function getModName(projectID: number): Promise<string> {
-	return fetchProject(projectID).then((info) => info.name);
-}
-
-async function getFileName(projectID: number, fileID: number): Promise<string> {
-	return fetchFileInfo(projectID, fileID).then((info) => info.displayName);
 }
 
 export async function compareAndExpandManifestDependencies(
@@ -485,7 +423,7 @@ export async function compareAndExpandManifestDependencies(
 			...oldFiles.files.map((f) => f.projectID),
 			...newFiles.files.map((f) => f.projectID),
 		]),
-	);
+	).sort();
 
 	// Fetch projects in bulk and discard the result.
 	// Future calls to fetchProject() and fetchProjectsBulk() will hit the cache.
@@ -499,15 +437,14 @@ export async function compareAndExpandManifestDependencies(
 		// Doesn't exist in new, but exists in old. Removed. Left outer join.
 		if (!newFileInfo && oldFileInfo) {
 			const names = Promise.all([
-				getModName(projectID),
-				getFileName(projectID, oldFileInfo.fileID),
+				fetchProject(projectID),
+				fetchFileInfo(projectID, oldFileInfo.fileID),
 			]);
 			toFetch.push(
 				names.then(([mod, file]) => {
 					removed.push({
-						modName: mod,
-						projectID: projectID,
-						oldVersion: file,
+						mod,
+						old: file,
 					});
 				}),
 			);
@@ -515,15 +452,14 @@ export async function compareAndExpandManifestDependencies(
 		// Doesn't exist in old, but exists in new. Added. Right outer join.
 		else if (newFileInfo && !oldFileInfo) {
 			const names = Promise.all([
-				getModName(projectID),
-				getFileName(projectID, newFileInfo.fileID),
+				fetchProject(projectID),
+				fetchFileInfo(projectID, newFileInfo.fileID),
 			]);
 			toFetch.push(
 				names.then(([mod, file]) => {
 					added.push({
-						modName: mod,
-						projectID: projectID,
-						newVersion: file,
+						mod,
+						new: file,
 					});
 				}),
 			);
@@ -531,17 +467,16 @@ export async function compareAndExpandManifestDependencies(
 		// Exists in both. Modified? Inner join.
 		else if (oldFileInfo.fileID != newFileInfo.fileID) {
 			const names = Promise.all([
-				getModName(projectID),
-				getFileName(projectID, oldFileInfo.fileID),
-				getFileName(projectID, newFileInfo.fileID),
+				fetchProject(projectID),
+				fetchFileInfo(projectID, oldFileInfo.fileID),
+				fetchFileInfo(projectID, newFileInfo.fileID),
 			]);
 			toFetch.push(
 				names.then(([mod, oldFile, newFile]) => {
 					modified.push({
-						modName: mod,
-						projectID: projectID,
-						oldVersion: oldFile,
-						newVersion: newFile,
+						mod,
+						old: oldFile,
+						new: newFile,
 					});
 				}),
 			);
@@ -549,45 +484,6 @@ export async function compareAndExpandManifestDependencies(
 	}
 	// Fetch All Modifications Async
 	await Promise.all(toFetch);
-
-	// Compare external dependencies the same way.
-	const oldExternalMap: { [key: string]: ExternalDependency } = (
-		oldFiles.externalDependencies || []
-	).reduce((map: Record<string, ExternalDependency>, file) => {
-		map[file.name] = file;
-		return map;
-	}, {});
-	const newExternalMap: { [key: string]: ExternalDependency } = (
-		newFiles.externalDependencies || []
-	).reduce((map: Record<string, ExternalDependency>, file) => {
-		map[file.name] = file;
-		return map;
-	}, {});
-
-	const externalNames = Array.from(
-		new Set([
-			...(oldFiles.externalDependencies || []).map((dep) => dep.name),
-			...(newFiles.externalDependencies || []).map((dep) => dep.name),
-		]),
-	);
-
-	externalNames.forEach((name) => {
-		const oldDep = oldExternalMap[name];
-		const newDep = newExternalMap[name];
-
-		// Doesn't exist in new, but exists in old. Removed. Left outer join.
-		if (!newDep && oldDep) {
-			removed.push({ modName: oldDep.name });
-		}
-		// Doesn't exist in old, but exists in new. Added. Right outer join.
-		else if (newDep && !oldDep) {
-			added.push({ modName: newDep.name });
-		}
-		// Exists in both. Modified? Inner join.
-		else if (oldDep.url != newDep.url || oldDep.name != newDep.name) {
-			modified.push({ modName: newDep.name });
-		}
-	});
 
 	return {
 		removed: removed,
@@ -610,13 +506,13 @@ export async function getVersionManifest(
 	/**
 	 * Fetch the manifest file of all Minecraft versions.
 	 */
-	const manifest: VersionsManifest = (
+	const manifest = (
 		await axios({
 			url: LAUNCHERMETA_VERSION_MANIFEST,
 			method: "get",
 			responseType: "json",
 		})
-	)?.data;
+	)?.data as VersionsManifest;
 
 	if (!manifest) return undefined;
 
@@ -631,7 +527,7 @@ export async function getVersionManifest(
 			method: "get",
 			responseType: "json",
 		})
-	)?.data;
+	)?.data as VersionManifest | undefined;
 }
 
 /**
@@ -688,7 +584,7 @@ export async function getIssueURLs(): Promise<void> {
 			if (!issueURLCache.has(issue.number))
 				issueURLCache.set(issue.number, issue.html_url);
 		});
-	} catch (e) {
+	} catch {
 		logError(
 			"Failed to get all Issue URLs of Repo. This may be because there are no issues, or because of rate limits.",
 		);
@@ -711,7 +607,7 @@ export async function getIssueURL(issueNumber: number): Promise<string> {
 		});
 		if (issueInfo.status !== 200) {
 			logError(
-				`Failed to get the Issue/PR Info for Issue/PR #${issueNumber}. Returned Status Code ${issueInfo.status}, expected Status 200.`,
+				`Failed to get the Issue/PR Info for Issue/PR #${issueNumber}. Returned Status Code ${issueInfo.status as number}, expected Status 200.`,
 			);
 			issueURLCache.set(issueNumber, "");
 			return "";
@@ -721,7 +617,7 @@ export async function getIssueURL(issueNumber: number): Promise<string> {
 		);
 		issueURLCache.set(issueNumber, issueInfo.data.html_url);
 		return issueInfo.data.html_url;
-	} catch (e) {
+	} catch {
 		logError(
 			`Failed to get the Issue/PR Info for Issue/PR #${issueNumber}. This may be because this is not a PR or Issue, it was deleted, or because of rate limits.`,
 		);
@@ -765,7 +661,7 @@ export async function getCommitAuthors(): Promise<void> {
 			if (!commitAuthorCache.has(commit.sha))
 				commitAuthorCache.set(commit.sha, commit.author?.login ?? "");
 		});
-	} catch (e) {
+	} catch {
 		logError(
 			"Failed to get all Commit Authors of Repo. This may be because there are no commits, or because of rate limits.",
 		);
@@ -795,7 +691,7 @@ export async function formatAuthor(commit: Commit) {
 		});
 		if (commitInfo.status !== 200) {
 			logError(
-				`Failed to get the Author Info for Commit ${commit.hash}. Returned Status Code ${commitInfo.status}, expected Status 200.`,
+				`Failed to get the Author Info for Commit ${commit.hash}. Returned Status Code ${commitInfo.status as number}, expected Status 200.`,
 			);
 			commitAuthorCache.set(commit.hash, "");
 			return defaultFormat;
@@ -811,7 +707,7 @@ export async function formatAuthor(commit: Commit) {
 			`No Author Cache for Commit ${commit.hash}. Retrieved Specifically.`,
 		);
 		return `@${commitInfo.data.author.login}`;
-	} catch (e) {
+	} catch {
 		logError(
 			`Failed to get Commit Author for Commit ${commit.hash}. This may be because there are no commits, or because of rate limits.`,
 		);
@@ -857,7 +753,7 @@ export async function getForgeJar(): Promise<{
 	const forgeMavenLibrary = `net.minecraftforge:forge:${minecraft.version}-${parsedForgeEntry[1]}`;
 	const forgeInstallerPath =
 		libraryToPath(forgeMavenLibrary) + "-installer.jar";
-	const forgeUniversalPath = upath.join(
+	const forgeUniversalPath = join(
 		"maven",
 		libraryToPath(forgeMavenLibrary) + ".jar",
 	);
@@ -903,10 +799,12 @@ export function getUniqueToArray<T>(
 export function shouldSkipChangelog(): boolean {
 	if (!isEnvVariableSet("SKIP_CHANGELOG")) return false;
 
-	let skip = false;
+	let skip: boolean;
 	try {
-		skip = JSON.parse((process.env.SKIP_CHANGELOG ?? "false").toLowerCase());
-	} catch (err) {
+		skip = JSON.parse(
+			(process.env.SKIP_CHANGELOG ?? "false").toLowerCase(),
+		) as boolean;
+	} catch {
 		throw new Error("Skip Changelog Env Variable set to Invalid Value.");
 	}
 

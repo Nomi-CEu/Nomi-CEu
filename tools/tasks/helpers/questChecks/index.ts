@@ -15,13 +15,13 @@ import {
 import { input, select } from "@inquirer/prompts";
 import { SourceOption } from "#types/actionQBTypes.ts";
 import logInfo, { logError, logWarn } from "#utils/log.ts";
-import upath from "upath";
+import { join } from "upath";
 import { rootDirectory } from "#globals";
 import colors from "colors";
 import { isEnvVariableSet } from "#utils/util.ts";
 import * as core from "@actions/core";
 import lodash from "lodash";
-import checkSpacesAndFormatting from "./checksFormatting.ts";
+import checkGrammarAndFormatting from "./checksFormatting.ts";
 
 export const check = async () => {
 	try {
@@ -52,21 +52,21 @@ async function checkAndFix(shouldCheck: boolean) {
 
 	if (shouldCheck) {
 		const nml1 = await fs.promises.readFile(
-			upath.join(rootDirectory, cfgNormalPath),
+			join(rootDirectory, cfgNormalPath),
 			"utf-8",
 		);
 		const nml2 = await fs.promises.readFile(
-			upath.join(rootDirectory, cfgOverrideNormalPath),
+			join(rootDirectory, cfgOverrideNormalPath),
 			"utf-8",
 		);
 		if (nml1 !== nml2) throw new Error("Normal Quest Books are not the Same!");
 
 		const exp1 = await fs.promises.readFile(
-			upath.join(rootDirectory, cfgExpertPath),
+			join(rootDirectory, cfgExpertPath),
 			"utf-8",
 		);
 		const exp2 = await fs.promises.readFile(
-			upath.join(rootDirectory, cfgOverrideExpertPath),
+			join(rootDirectory, cfgOverrideExpertPath),
 			"utf-8",
 		);
 		if (exp1 !== exp2) throw new Error("Expert Quest Books are not the Same!");
@@ -74,7 +74,7 @@ async function checkAndFix(shouldCheck: boolean) {
 		checkNormalQB = JSON.parse(nml1) as QuestBook;
 		checkExpertQB = JSON.parse(exp1) as QuestBook;
 	} else {
-		const normalSrc = (await select({
+		const normalSrc = await select({
 			message: "Which version should we use, for the Normal Source File?",
 			choices: [
 				{
@@ -86,9 +86,9 @@ async function checkAndFix(shouldCheck: boolean) {
 					value: "CFG-OVERRIDE" as SourceOption,
 				},
 			],
-		})) as SourceOption;
+		});
 
-		const expertSrc = (await select({
+		const expertSrc = await select({
 			message: "Which version should we use, for the Expert Source File?",
 			choices: [
 				{
@@ -100,27 +100,27 @@ async function checkAndFix(shouldCheck: boolean) {
 					value: "CFG-OVERRIDE" as SourceOption,
 				},
 			],
-		})) as SourceOption;
+		});
 
 		checkNormalQB = JSON.parse(
 			await fs.promises.readFile(
-				upath.join(
+				join(
 					rootDirectory,
 					normalSrc === "CFG" ? cfgNormalPath : cfgOverrideNormalPath,
 				),
 				"utf-8",
 			),
-		);
+		) as QuestBook;
 
 		checkExpertQB = JSON.parse(
 			await fs.promises.readFile(
-				upath.join(
+				join(
 					rootDirectory,
 					expertSrc === "CFG" ? cfgExpertPath : cfgOverrideExpertPath,
 				),
 				"utf-8",
 			),
-		);
+		) as QuestBook;
 	}
 
 	logInfo(colors.bold("Processing Normal QB..."));
@@ -133,16 +133,10 @@ async function checkAndFix(shouldCheck: boolean) {
 		const normal = stringifyQB(checkNormalQB);
 		const expert = stringifyQB(checkExpertQB);
 		await Promise.all([
-			fs.promises.writeFile(upath.join(rootDirectory, cfgNormalPath), normal),
-			fs.promises.writeFile(
-				upath.join(rootDirectory, cfgOverrideNormalPath),
-				normal,
-			),
-			fs.promises.writeFile(upath.join(rootDirectory, cfgExpertPath), expert),
-			fs.promises.writeFile(
-				upath.join(rootDirectory, cfgOverrideExpertPath),
-				expert,
-			),
+			fs.promises.writeFile(join(rootDirectory, cfgNormalPath), normal),
+			fs.promises.writeFile(join(rootDirectory, cfgOverrideNormalPath), normal),
+			fs.promises.writeFile(join(rootDirectory, cfgExpertPath), expert),
+			fs.promises.writeFile(join(rootDirectory, cfgOverrideExpertPath), expert),
 		]);
 	} else logInfo(colors.green("Successful. No Formatting Errors!"));
 }
@@ -182,7 +176,7 @@ async function checkAndFixQB(
 
 		// Check Name Formatting
 		quest["properties:10"]["betterquesting:10"]["name:8"] =
-			checkSpacesAndFormatting(
+			checkGrammarAndFormatting(
 				shouldCheck,
 				name(quest),
 				foundID,
@@ -203,7 +197,7 @@ async function checkAndFixQB(
 		}
 		// Check Desc Formatting (Still check if after, as user may have entered dupe formatting)
 		quest["properties:10"]["betterquesting:10"]["desc:8"] =
-			checkSpacesAndFormatting(
+			checkGrammarAndFormatting(
 				shouldCheck,
 				quest["properties:10"]["betterquesting:10"]["desc:8"],
 				foundID,
@@ -306,6 +300,30 @@ async function checkAndFixQB(
 			}
 		}
 
+		// Check for Fluid Tasks' Amount
+		for (const task of Object.values(quest["tasks:9"])) {
+			if (task["taskID:8"] !== "bq_standard:fluid") continue;
+
+			const reqFluids = task["requiredFluids:9"] as Record<
+				string,
+				Record<string, unknown>
+			>;
+			if (!reqFluids) return;
+			for (const fluid of Object.values(reqFluids)) {
+				if (fluid["Amount:3"] === 1) continue;
+
+				if (shouldCheck)
+					throw new Error(
+						`Task with Index ${task["index:3"]} in Quest with ID ${foundID} has Fluid with Amount ≠ 1!`,
+					);
+
+				logWarn(
+					`Fixing Required Fluid Amount of Task with Index ${task["index:3"]} in Quest with ID ${foundID}...`,
+				);
+				fluid["Amount:3"] = 1;
+			}
+		}
+
 		// Check for Rewards that have Nomicoins
 		if (isExpert) stripRewards(quest, shouldCheck, true);
 
@@ -317,7 +335,7 @@ async function checkAndFixQB(
 	for (const lineKey of Object.keys(qb["questLines:9"])) {
 		const line = qb["questLines:9"][lineKey];
 		line["properties:10"]["betterquesting:10"]["name:8"] =
-			checkSpacesAndFormatting(
+			checkGrammarAndFormatting(
 				shouldCheck,
 				line["properties:10"]["betterquesting:10"]["name:8"],
 				line["lineID:3"],
@@ -325,7 +343,7 @@ async function checkAndFixQB(
 				"Name",
 			);
 		line["properties:10"]["betterquesting:10"]["desc:8"] =
-			checkSpacesAndFormatting(
+			checkGrammarAndFormatting(
 				shouldCheck,
 				line["properties:10"]["betterquesting:10"]["desc:8"],
 				line["lineID:3"],

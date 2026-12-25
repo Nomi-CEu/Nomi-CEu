@@ -10,14 +10,14 @@ on:
         description: Release Type
         type: choice
         required: true
-        default: 'Release'
+        default: "Release"
         options:
-          - 'Release'
-          - 'Beta Release'
-          - 'Alpha Release'
-          - 'Cutting Edge Build'
+          - "Release"
+          - "Beta Release"
+          - "Alpha Release"
+          - "Cutting Edge Build"
       compare_tag:
-        description: Tag(s) to compare against. If not set, will use the tag before `Tag`. If specifying multiple, seperate by commas. (Spaces allowed).
+        description: Tag(s) to compare against. If not set, will use the tag before `Tag`. If specifying multiple, separate by commas. (Spaces allowed).
         required: false
       branch:
         description: Branch to push changelog to. If not set, changelog will just be uploaded as an artifact.
@@ -62,21 +62,22 @@ jobs:
     steps:
       - name: Get Token
         id: token
-        uses: actions/create-github-app-token@v1
+        if: ${{ inputs.branch }}
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_KEY }}
-          owner: Nomi-CEu
+          owner: ${{ github.repository_owner }}
 
       - name: Checkout Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
           ref: ${{ inputs.tag }}
-          token: ${{ steps.token.outputs.token }}
+          token: ${{ inputs.branch && steps.token.outputs.token || github.token }}
 
       - name: Restore NPM Cached Files
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         id: npm-cache
         with:
           path: |
@@ -85,10 +86,10 @@ jobs:
           key: ${{ runner.os }}-npm-${{ hashFiles('./tools/package-lock.json') }}
           restore-keys: ${{ runner.os }}-npm-
 
-      - name: Setup NodeJS v20
-        uses: actions/setup-node@v4
+      - name: Setup NodeJS v24
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           check-latest: true
 
       - name: Setup NPM Packages
@@ -104,10 +105,9 @@ jobs:
           COMPARE_TAG: ${{ inputs.compare_tag }}
           TEST_CHANGELOG: ${{ inputs.test }}
 
-
       - name: Commit and Push Changelog
         if: ${{ inputs.branch }}
-        uses: "stefanzweifel/git-auto-commit-action@v5"
+        uses: stefanzweifel/git-auto-commit-action@04702edda442b2e678b25b537cec683a1493fcb9 # v7.1.0
         id: "commit-template"
         with:
           commit_message: "Upload Changelogs for Release ${{ inputs.tag }}"
@@ -118,7 +118,7 @@ jobs:
           create_branch: true
 
       - name: Upload Changelog
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Changelogs
           path: |

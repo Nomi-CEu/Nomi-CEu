@@ -1,5 +1,5 @@
 import fs from "fs";
-import upath from "upath";
+import { join } from "upath";
 import { rootDirectory } from "#globals";
 import { Quest, QuestBook, QuestLine } from "#types/bqQuestBook.ts";
 import { getFileAtRevision, git } from "#utils/util.ts";
@@ -24,10 +24,7 @@ export default async function portQBChanges(): Promise<void> {
 	setupUtils(data);
 
 	const current = JSON.parse(
-		await fs.promises.readFile(
-			upath.join(rootDirectory, data.srcPath),
-			"utf-8",
-		),
+		await fs.promises.readFile(join(rootDirectory, data.srcPath), "utf-8"),
 	) as QuestBook;
 	const old = JSON.parse(
 		await getFileAtRevision(data.srcPath, data.ref),
@@ -44,7 +41,7 @@ export default async function portQBChanges(): Promise<void> {
 
 	const toChange = JSON.parse(
 		await fs.promises.readFile(
-			upath.join(rootDirectory, data.srcPathToChange),
+			join(rootDirectory, data.srcPathToChange),
 			"utf-8",
 		),
 	) as QuestBook;
@@ -93,7 +90,7 @@ export default async function portQBChanges(): Promise<void> {
 	const obj = {} as { [key: string]: Quest };
 	const iter = data.toChangeIDsToQuests.values();
 	for (let i = 0; i < data.toChangeIDsToQuests.size; i++) {
-		const quest = iter.next().value;
+		const quest = iter.next().value as Quest;
 		if (!quest) continue;
 		obj[`${i}:10`] = quest;
 	}
