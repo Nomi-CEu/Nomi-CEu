@@ -1,7 +1,9 @@
 package post.main.mod
 
-import static gregtech.api.GTValues.*
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex
 
+import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.*
+import static gregtech.api.GTValues.*
 import static post.classes.Common.*
 
 import com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder
@@ -54,3 +56,67 @@ mods.enderio.enchanter.recipeBuilder()
     .amountPerLevel(12)
     .xpCostMultiplier(1)
     .register()
+
+// EIO Alloys
+var addAlloyRecipes = { ing1Opts, ing2Opts, output, duration, EUt ->
+    // Use a constant index to order by insertion order and prevent multiple findByOutputs
+    var lowestIdx = findRecipeIndicesByOutput(mods.gregtech.alloy_smelter, [output], null).get(0)
+    for (var ing2 : ing2Opts) {
+        for (var ing1 : ing1Opts) {
+            mods.gregtech.alloy_smelter.recipeBuilder()
+                .inputs(ing1, ing2)
+                .outputs(output)
+                .setIdx { RecipeIndex idx -> idx.toBefore(lowestIdx) }
+                .duration(duration).EUt(EUt)
+                .buildAndRegister()
+        }
+    }
+}
+
+// Conductive Iron
+addAlloyRecipes(
+    [item('minecraft:iron_ingot'), metaitem('dustIron')],
+    [item('minecraft:redstone')],
+    metaitem('nomilabs:ingotConductiveIron'),
+    150, VH[LV],
+)
+
+// Pulsating Iron
+addAlloyRecipes(
+    [item('minecraft:iron_ingot'), metaitem('dustIron')],
+    [ore('dustPulsating')],
+    metaitem('nomilabs:ingotPulsatingIron'),
+    150, VH[LV],
+)
+
+// Electrical Steel
+addAlloyRecipes(
+    [metaitem('ingotSteel'), metaitem('dustSteel')],
+    [metaitem('dustSilicon')],
+    metaitem('nomilabs:ingotElectricalSteel'),
+    120, VH[LV],
+)
+
+// Dark Steel
+addAlloyRecipes(
+    [metaitem('ingotSteel'), metaitem('dustSteel')],
+    [item('minecraft:obsidian'), metaitem('dustObsidian'), item('actuallyadditions:item_crystal', 3)],
+    metaitem('nomilabs:ingotDarkSteel'),
+    240, VH[LV],
+)
+
+// End Steel
+addAlloyRecipes(
+    [metaitem('nomilabs:ingotDarkSteel'), metaitem('nomilabs:dustDarkSteel')],
+    [item('minecraft:end_stone'), ore('dustEndstone')],
+    metaitem('nomilabs:ingotEndSteel'),
+    300, VA[MV],
+)
+
+// Soularium
+addAlloyRecipes(
+    [item('minecraft:gold_ingot'), metaitem('dustGold')],
+    [item('minecraft:soul_sand')],
+    metaitem('nomilabs:ingotSoularium'),
+    120, VH[LV],
+)
