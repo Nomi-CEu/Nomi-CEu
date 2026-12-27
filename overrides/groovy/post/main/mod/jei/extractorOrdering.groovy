@@ -3,19 +3,19 @@
 
 package post.main.mod.jei
 
+import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.*
+import static post.classes.Common.*
+
+import gregtech.api.GregTechAPI
 import gregtech.api.unification.OreDictUnifier
 import gregtech.api.unification.material.info.MaterialFlags
 import gregtech.api.unification.material.properties.PropertyKey
 import gregtech.api.unification.ore.OrePrefix
 
-import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.*
-import static post.classes.Common.*
-
-import gregtech.api.GregTechAPI
 /*
  * This file reorders extractor recycling recipes for fluids in JEI; placing the ingot and block recipes first for easy access.
  */
-for (var material : GregTechAPI.materialManager.getRegisteredMaterials()) {
+for (var material : GregTechAPI.materialManager.registeredMaterials) {
     if (!material.hasProperty(PropertyKey.INGOT)) continue
 
     // Magnetic materials handled with their parent
@@ -31,19 +31,19 @@ for (var material : GregTechAPI.materialManager.getRegisteredMaterials()) {
 
     var baseIdx = findRecipeIndicesByOutput(ingotRecipe).get(0)
 
-    getRecipeIndex(ingotRecipe).toBefore(baseIdx).setSecondaryIdx(-4)
+    getRecipeIndex(ingotRecipe).toBefore(baseIdx).secondaryIdx = -4
 
     var blockRecipe = mods.gregtech.extractor.find([OreDictUnifier.get(OrePrefix.block, material)], null)
-    getRecipeIndex(blockRecipe).toBefore(baseIdx).setSecondaryIdx(-3)
+    getRecipeIndex(blockRecipe).toBefore(baseIdx).secondaryIdx = -3
 
-    var magneticMaterial = material.getProperty(PropertyKey.INGOT).getMagneticMaterial()
+    var magneticMaterial = material.getProperty(PropertyKey.INGOT).magneticMaterial
     if (magneticMaterial == null) continue
 
-    GRS_LOG.info("Handling magnetic material ${magneticMaterial.unlocalizedName} from normal material ${material.unlocalizedName}")
+    GRS_LOG.info("Handling magnetic material ${magneticMaterial.unlocalizedName} from base material ${material.unlocalizedName}")
 
     var magneticIngotRecipe = mods.gregtech.extractor.find([OreDictUnifier.get(OrePrefix.ingot, magneticMaterial)], null)
-    getRecipeIndex(magneticIngotRecipe).toBefore(baseIdx).setSecondaryIdx(-2)
+    getRecipeIndex(magneticIngotRecipe).toBefore(baseIdx).secondaryIdx = -2
 
     var magneticBlockRecipe = mods.gregtech.extractor.find([OreDictUnifier.get(OrePrefix.block, magneticMaterial)], null)
-    getRecipeIndex(magneticBlockRecipe).toBefore(baseIdx).setSecondaryIdx(-1)
+    getRecipeIndex(magneticBlockRecipe).toBefore(baseIdx).secondaryIdx = -1
 }

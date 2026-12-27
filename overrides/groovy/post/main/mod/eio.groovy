@@ -1,11 +1,10 @@
 package post.main.mod
 
-import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex
-
 import static com.nomiceu.nomilabs.gregtech.jei.RecipeIndex.*
 import static gregtech.api.GTValues.*
 import static post.classes.Common.*
 
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex
 import com.nomiceu.nomilabs.groovy.ChangeRecipeBuilder
 import net.minecraft.item.ItemStack
 
@@ -58,7 +57,7 @@ mods.enderio.enchanter.recipeBuilder()
     .register()
 
 // EIO Alloys
-var addAlloyRecipes = { ing1Opts, ing2Opts, output, duration, EUt ->
+var addAlloyRecipes = { ing1Opts, ing2Opts, output, duration, eut ->
     // Use a constant index to order by insertion order and prevent multiple findByOutputs
     var lowestIdx = findRecipeIndicesByOutput(mods.gregtech.alloy_smelter, [output], null).get(0)
     for (var ing2 : ing2Opts) {
@@ -67,7 +66,7 @@ var addAlloyRecipes = { ing1Opts, ing2Opts, output, duration, EUt ->
                 .inputs(ing1, ing2)
                 .outputs(output)
                 .setIdx { RecipeIndex idx -> idx.toBefore(lowestIdx) }
-                .duration(duration).EUt(EUt)
+                .duration(duration).EUt(eut)
                 .buildAndRegister()
         }
     }
