@@ -7,6 +7,7 @@ import com.nomiceu.nomilabs.util.LabsModeHelper
 import gregtech.api.recipes.RecipeBuilder
 import gregtech.api.recipes.ingredients.GTRecipeInput
 import net.minecraftforge.fluids.FluidStack
+import com.nomiceu.nomilabs.gregtech.jei.RecipeIndex
 
 // Rhodium Plated Palladium -> Rhodium Plated Lumium-Palladium
 material('rhodium_plated_palladium')
@@ -103,17 +104,22 @@ material('black_steel')
 /* Red Alloy */
 // Half Redstone Req with Annealed
 
+// Copper recipe (for the annealed recipe to go after)
+var copperDustRedAlloyRecipe = mods.gregtech.alloy_smelter.find([metaitem('dustCopper'), item('minecraft:redstone') * 4], null)
+
 // Alloy Smelter
 mods.gregtech.alloy_smelter.changeByInput([metaitem('ingotAnnealedCopper'), item('minecraft:redstone') * 4], null)
     .builder { RecipeBuilder recipe ->
         recipe.clearInputs()
             .inputs(ore('ingotAnnealedCopper') * 1, item('minecraft:redstone') * 2)
+            .setIdx { RecipeIndex idx -> idx.toAfter(copperDustRedAlloyRecipe) }
     }.replaceAndRegister()
 
 mods.gregtech.alloy_smelter.changeByInput([metaitem('dustAnnealedCopper'), item('minecraft:redstone') * 4], null)
     .builder { RecipeBuilder recipe ->
         recipe.clearInputs()
             .inputs(ore('dustAnnealedCopper') * 1, item('minecraft:redstone') * 2)
+            .setIdx { RecipeIndex idx -> idx.toAfter(copperDustRedAlloyRecipe) }
     }.replaceAndRegister()
 
 // Mixer
