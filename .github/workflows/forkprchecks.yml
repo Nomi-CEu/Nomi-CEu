@@ -253,10 +253,9 @@ jobs:
       - name: Upload Mod List
         uses: actions/upload-artifact@v7
         with:
-          name: Mod List
           path: ./build/modlist.html
           if-no-files-found: error
-          compression-level: 9
+          archive: false
 
   manifestSecretChecks:
     name: Manifest Secret Checks
