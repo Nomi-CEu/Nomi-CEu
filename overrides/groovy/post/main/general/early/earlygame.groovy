@@ -57,8 +57,10 @@ if (LabsModeHelper.expert) {
         }
 }
 
-// Compressed Coke Clay Recipe
+// Compressed Clay/Coke Clay Recipe
 // Add Input Tooltip for Non-Consumed Wooden Form
+addRecipeInputTooltip('gregtech:compressed_clay', 0,
+    translatable('nomiceu.tooltip.mixed.not_consumed').addFormat(TooltipHelper.BLINKING_CYAN))
 addRecipeInputTooltip('gregtech:compressed_coke_clay', 4,
     translatable('nomiceu.tooltip.mixed.not_consumed').addFormat(TooltipHelper.BLINKING_CYAN))
 
