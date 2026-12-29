@@ -63,12 +63,12 @@ jobs:
         run: npm run gulp buildTypoCheck
 
       - name: Lang Typo Check
-        uses: crate-ci/typos@4c8b7f51ca60df14e3c5ca82770dfbbe6c3dae85 # v1.52.0
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
         with:
           files: build/typo-check/
 
       - name: Other Misc Typo Check
-        uses: crate-ci/typos@4c8b7f51ca60df14e3c5ca82770dfbbe6c3dae85 # v1.52.0
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
         with:
           files: .github/ README.md overrides/README.md
 
